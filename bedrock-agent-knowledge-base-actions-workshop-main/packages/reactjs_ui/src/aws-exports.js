@@ -9,10 +9,10 @@
 
 const awsmobile = {
     "aws_project_region": "us-west-2",
-    "aws_cognito_identity_pool_id": "us-west-2:2166f8f2-bfcf-47c8-b2a3-2cff8980405e",
+    "aws_cognito_identity_pool_id": "us-west-2:88203e83-f44c-48f7-9a3e-92464e37d5ad",
     "aws_cognito_region": "us-west-2",
-    "aws_user_pools_id": "us-west-2_gNPPmvxhY",
-    "aws_user_pools_web_client_id": "19lnrjih4qt1ugomusbpb8gm96",
+    "aws_user_pools_id": "us-west-2_kk9ppPNrb",
+    "aws_user_pools_web_client_id": "1lldip69q11ljs7kokplobhr2i",
     "oauth": {},
     "aws_cognito_username_attributes": [],
     "aws_cognito_social_providers": [],

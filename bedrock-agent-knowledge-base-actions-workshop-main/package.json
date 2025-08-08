@@ -6,7 +6,7 @@
   "description": "PACE Generative AI Developer Workshop",
   "scripts": {
     "license:init": "pnpm --filter license-tools create-license -- --config $(pwd)/license-config.json && pnpm --filter license-tools add-headers -- --config $(pwd)/license-config.json",
-    "docs:init": "pnpm --filter astro-docs build && pnpm --filter astro-docs preview",
+    "docs:init": "pnpm --filter astro-docs build && pnpm --filter astro-docs preview --host",
     "python:init-python-venv": "pnpm --filter python-venv-tool init-python-venv",
     "cdk_infra:generate-openapi-schemas": "pnpm --filter cdk_infra generate-openapi-schemas",
     "cdk_infra:generate-prompt": "pnpm --filter cdk_infra generate-prompt",
@@ -15,6 +15,8 @@
     "cdk_infra:destroy": "pnpm --filter cdk_infra cdk destroy --all --force",
     "cdk": "pnpm --filter cdk_infra cdk",
     "vite": "pnpm --filter reactjs_ui vite",
+    "vite:dev": "pnpm --filter reactjs_ui dev",
+    "vite:preview": "pnpm --filter reactjs_ui preview",
     "astro": "pnpm --filter astro-docs astro",
     "build": "pnpm run license:init && pnpm astro build && pnpm run python:init-python-venv && source ./.venv/bin/activate && pnpm --filter cdk_infra generate-openapi-schemas && pnpm --filter cdk_infra generate-prompt && pnpm run cdk synth --quiet --all && pnpm run vite build"
   },

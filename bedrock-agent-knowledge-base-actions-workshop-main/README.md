@@ -32,3 +32,81 @@ pnpm docs:init
 ```
 
 Open http://localhost:4321 and follow the Getting Started Guide.
+
+## Running the React UI
+
+### Local Development (Default)
+```bash
+pnpm vite:dev
+```
+
+### Hosted Environment (EC2, Cloud Servers)
+
+The React app is now configured to work in hosted environments with multiple deployment options.
+
+#### Quick Setup (Recommended)
+```bash
+./deploy-hosted.sh
+```
+
+This interactive script will:
+- Detect your environment and available ports
+- Set up Nginx reverse proxy on port 80 (most likely to be accessible)
+- Handle both development and production deployments
+- Provide clear access URLs
+
+#### Manual Options
+
+**Option 1: Development with Nginx Proxy (Port 80)**
+```bash
+# Start dev server
+pnpm vite:dev
+
+# In another terminal, set up nginx proxy
+sudo nginx  # Configure to proxy port 5173 to port 80
+```
+
+**Option 2: Production Build (Static Files)**
+```bash
+cd packages/reactjs_ui
+pnpm build
+# Serve dist/ folder via nginx on port 80
+```
+
+**Option 3: Direct Development Server**
+```bash
+pnpm vite:dev
+# Access via http://your-server-ip:5173 (requires port 5173 to be open)
+```
+
+#### Utility Scripts
+
+**Check port availability and connectivity:**
+```bash
+./check-ports.sh
+```
+
+**Get your public access URLs:**
+```bash
+./get-public-url.sh
+```
+
+**Clean up deployment:**
+```bash
+./cleanup-hosted.sh
+```
+
+#### Security Group Requirements
+
+For external access, ensure your EC2 security group allows:
+- **Port 80** (HTTP) - for nginx proxy option (recommended)
+- **Port 5173** - for direct dev server access (less secure)
+
+#### Access URLs
+
+After deployment, your app will be accessible at:
+- **Local**: http://localhost/ (or http://localhost:5173 for direct dev server)
+- **Network**: http://[private-ip]/ 
+- **External**: http://[public-ip]/ (if you have a public IP and proper security group)
+
+The deployment script will show you the exact URLs for your environment.
