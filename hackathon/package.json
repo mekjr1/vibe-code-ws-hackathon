@@ -1,0 +1,22 @@
+{
+  "name": "agricredito-mvp",
+  "version": "1.0.0",
+  "description": "AGRICRÉDITO - Financial Assistant Platform for Agricultural Producers",
+  "scripts": {
+    "build": "pnpm run build:cdk && pnpm run build:frontend",
+    "build:cdk": "cd cdk && pnpm build",
+    "build:frontend": "cd frontend && pnpm build",
+    "deploy": "cd cdk && pnpm deploy",
+    "dev": "cd frontend && pnpm dev",
+    "test": "pnpm run test:cdk && pnpm run test:frontend",
+    "test:cdk": "cd cdk && pnpm test",
+    "test:frontend": "cd frontend && pnpm test"
+  },
+  "workspaces": [
+    "cdk",
+    "frontend"
+  ],
+  "devDependencies": {
+    "@types/node": "^20.0.0"
+  }
+}

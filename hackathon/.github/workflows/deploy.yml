@@ -1,0 +1,116 @@
+name: Deploy AGRICRÉDITO
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  deploy-infrastructure:
+    runs-on: ubuntu-latest
+    outputs:
+      api-url: ${{ steps.deploy.outputs.api-url }}
+      user-pool-id: ${{ steps.deploy.outputs.user-pool-id }}
+      user-pool-client-id: ${{ steps.deploy.outputs.user-pool-client-id }}
+      distribution-url: ${{ steps.deploy.outputs.distribution-url }}
+      website-bucket: ${{ steps.deploy.outputs.website-bucket }}
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ env.AWS_REGION }}
+
+    - name: Install CDK dependencies
+      working-directory: ./cdk
+      run: npm install
+
+    - name: Build CDK
+      working-directory: ./cdk
+      run: npm run build
+
+    - name: Deploy CDK Stack
+      id: deploy
+      working-directory: ./cdk
+      run: |
+        npm run deploy
+        
+        # Extract outputs from CDK
+        API_URL=$(aws cloudformation describe-stacks --stack-name AgricreditoStack --query 'Stacks[0].Outputs[?OutputKey==`ApiUrl`].OutputValue' --output text)
+        USER_POOL_ID=$(aws cloudformation describe-stacks --stack-name AgricreditoStack --query 'Stacks[0].Outputs[?OutputKey==`UserPoolId`].OutputValue' --output text)
+        USER_POOL_CLIENT_ID=$(aws cloudformation describe-stacks --stack-name AgricreditoStack --query 'Stacks[0].Outputs[?OutputKey==`UserPoolClientId`].OutputValue' --output text)
+        DISTRIBUTION_URL=$(aws cloudformation describe-stacks --stack-name AgricreditoStack --query 'Stacks[0].Outputs[?OutputKey==`DistributionUrl`].OutputValue' --output text)
+        WEBSITE_BUCKET=$(aws cloudformation describe-stacks --stack-name AgricreditoStack --query 'Stacks[0].Outputs[?OutputKey==`WebsiteBucketName`].OutputValue' --output text)
+        
+        echo "api-url=$API_URL" >> $GITHUB_OUTPUT
+        echo "user-pool-id=$USER_POOL_ID" >> $GITHUB_OUTPUT
+        echo "user-pool-client-id=$USER_POOL_CLIENT_ID" >> $GITHUB_OUTPUT
+        echo "distribution-url=$DISTRIBUTION_URL" >> $GITHUB_OUTPUT
+        echo "website-bucket=$WEBSITE_BUCKET" >> $GITHUB_OUTPUT
+
+  deploy-frontend:
+    needs: deploy-infrastructure
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ env.AWS_REGION }}
+
+    - name: Install frontend dependencies
+      working-directory: ./frontend
+      run: npm install
+
+    - name: Update Amplify configuration
+      working-directory: ./frontend/src
+      run: |
+        sed -i "s|userPoolId: 'us-east-1_XXXXXXXXX'|userPoolId: '${{ needs.deploy-infrastructure.outputs.user-pool-id }}'|g" main.jsx
+        sed -i "s|userPoolClientId: 'XXXXXXXXXXXXXXXXXXXXXXXXXX'|userPoolClientId: '${{ needs.deploy-infrastructure.outputs.user-pool-client-id }}'|g" main.jsx
+        sed -i "s|endpoint: 'https://api.example.com'|endpoint: '${{ needs.deploy-infrastructure.outputs.api-url }}'|g" main.jsx
+
+    - name: Build frontend
+      working-directory: ./frontend
+      run: npm run build
+
+    - name: Deploy to S3
+      working-directory: ./frontend
+      run: |
+        aws s3 sync dist/ s3://${{ needs.deploy-infrastructure.outputs.website-bucket }} --delete
+
+    - name: Invalidate CloudFront
+      run: |
+        DISTRIBUTION_ID=$(aws cloudfront list-distributions --query "DistributionList.Items[?Origins.Items[0].DomainName=='${{ needs.deploy-infrastructure.outputs.website-bucket }}.s3.amazonaws.com'].Id" --output text)
+        aws cloudfront create-invalidation --distribution-id $DISTRIBUTION_ID --paths "/*"
+
+    - name: Output URLs
+      run: |
+        echo "🚀 Deployment completed!"
+        echo "Frontend URL: ${{ needs.deploy-infrastructure.outputs.distribution-url }}"
+        echo "API URL: ${{ needs.deploy-infrastructure.outputs.api-url }}"
